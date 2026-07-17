@@ -1,7 +1,49 @@
 import { pxToLayoutSize } from "../conversionTables";
 
-const getFlexDirection = (node: InferredAutoLayoutResult): string =>
-  node.layoutMode === "HORIZONTAL" ? "" : "flex-col";
+type TailwindGridNode = SceneNode & {
+  layoutMode?: "NONE" | "HORIZONTAL" | "VERTICAL" | "GRID";
+  gridColumnCount?: number;
+  gridRowCount?: number;
+  gridColumnSizes?: Array<{ type?: string; value?: number }>;
+  gridRowSizes?: Array<{ type?: string; value?: number }>;
+};
+
+const getGridTrackClasses = (node: SceneNode): string[] => {
+  const gridNode = node as GridLayoutMixin;
+  console.log("[OBJECT GRID]:", gridNode);
+  const classes: string[] = [];
+
+  const columnCount =
+    typeof gridNode.gridColumnCount === "number" && gridNode.gridColumnCount > 0
+      ? gridNode.gridColumnCount
+      : 0;
+  const rowCount =
+    typeof gridNode.gridRowCount === "number" && gridNode.gridRowCount > 0
+      ? gridNode.gridRowCount
+      : 0;
+
+  if (columnCount > 0) {
+    console.log("COLUMNS: ", gridNode.gridColumnSizes ?? []);
+    const cols = splitGridTemplate(gridNode.gridColumnsSizing);
+    classes.push(`grid-cols-[${cols.join("_")}]`);
+  }
+
+  if (rowCount > 0) {
+    const rows = splitGridTemplate(gridNode.gridRowsSizing);    
+    classes.push(`grid-rows-[${rows.join("_")}]`);
+  }
+
+  return classes;
+};
+
+const getGridTemplateClasses = (node: SceneNode): string[] => {
+  return getGridTrackClasses(node);
+};
+
+const getFlexDirection = (node: SceneNode, autoLayout: InferredAutoLayoutResult): string => {
+  if (autoLayout.layoutMode === "GRID") return getGridTemplateClasses(node).join(" ");
+  return autoLayout.layoutMode === "HORIZONTAL" ? "" : "flex-col";
+};
 
 const getJustifyContent = (node: InferredAutoLayoutResult): string => {
   switch (node.primaryAxisAlignItems) {
@@ -31,10 +73,31 @@ const getAlignItems = (node: InferredAutoLayoutResult): string => {
   }
 };
 
-const getGap = (node: InferredAutoLayoutResult): string =>
-  node.itemSpacing > 0 && node.primaryAxisAlignItems !== "SPACE_BETWEEN"
-    ? `gap-${pxToLayoutSize(node.itemSpacing)}`
-    : "";
+const getGap = (node: SceneNode, autoLayout: InferredAutoLayoutResult): string =>{
+  if(autoLayout.layoutMode === "GRID"){
+    const gridNode = node as GridLayoutMixin;
+
+    if(gridNode.gridColumnGap == gridNode.gridRowGap && gridNode.gridColumnGap > 0 && gridNode.gridRowGap > 0 ){
+      return gridNode.gridColumnGap > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
+        ? `gap-${pxToLayoutSize(gridNode.gridColumnGap)}`
+        : "";
+    }
+
+    let gapClasses = []
+    gapClasses.push(gridNode.gridColumnGap > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
+      ? `gap-x-${pxToLayoutSize(gridNode.gridColumnGap)}`
+      : "");
+
+    gapClasses.push(gridNode.gridRowGap > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
+      ? `gap-y-${pxToLayoutSize(gridNode.gridRowGap)}`
+      : "");
+    return gapClasses.join(" ");
+  }
+  
+  return autoLayout.itemSpacing > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
+    ? `gap-${pxToLayoutSize(autoLayout.itemSpacing)}`
+    : ""
+};
 
 const getFlexWrap = (node: InferredAutoLayoutResult): string =>
   node.layoutWrap === "WRAP" ? "flex-wrap" : "";
@@ -57,26 +120,38 @@ const getAlignContent = (node: InferredAutoLayoutResult): string => {
   }
 };
 
-const getFlex = (
+const getDisplay = (
   node: SceneNode,
   autoLayout: InferredAutoLayoutResult,
-): string =>
-  node.parent &&
-  "layoutMode" in node.parent &&
-  node.parent.layoutMode === autoLayout.layoutMode
-    ? "flex"
-    : "inline-flex";
+): string => {
+  if (autoLayout.layoutMode === "GRID") return "grid";
+
+  if (node.parent && "layoutMode" in node.parent) {
+    if (node.parent.layoutMode === autoLayout.layoutMode) {
+      return "flex";
+    }
+  }
+
+  return "inline-flex";
+};
+
+const splitGridTemplate = (input: string): string[] => {
+  return input
+    .trim()                  // remove leading/trailing spaces
+    .replace(/\s+/g, ' ')    // collapse multiple spaces into one
+    .split(' ');             // split on the single space
+}
 
 export const tailwindAutoLayoutProps = (
   node: SceneNode,
   autoLayout: InferredAutoLayoutResult,
 ): string => {
   const classes = [
-    getFlex(node, autoLayout),
-    getFlexDirection(autoLayout),
+    getDisplay(node, autoLayout),
+    getFlexDirection(node, autoLayout),
     getJustifyContent(autoLayout),
     getAlignItems(autoLayout),
-    getGap(autoLayout),
+    getGap(node, autoLayout),
     getFlexWrap(autoLayout),
     getAlignContent(autoLayout),
   ].filter(Boolean);
