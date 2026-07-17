@@ -10,7 +10,6 @@ type TailwindGridNode = SceneNode & {
 
 const getGridTrackClasses = (node: SceneNode): string[] => {
   const gridNode = node as GridLayoutMixin;
-  console.log("[OBJECT GRID]:", gridNode);
   const classes: string[] = [];
 
   const columnCount =
@@ -76,20 +75,21 @@ const getAlignItems = (node: InferredAutoLayoutResult): string => {
 const getGap = (node: SceneNode, autoLayout: InferredAutoLayoutResult): string =>{
   if(autoLayout.layoutMode === "GRID"){
     const gridNode = node as GridLayoutMixin;
-
-    if(gridNode.gridColumnGap == gridNode.gridRowGap && gridNode.gridColumnGap > 0 && gridNode.gridRowGap > 0 ){
+    const colGap = pxToLayoutSize(gridNode.gridColumnGap);
+    const rowGap = pxToLayoutSize(gridNode.gridRowGap);
+    if(colGap == rowGap && gridNode.gridColumnGap > 0 && gridNode.gridRowGap > 0 && colGap !== "0" && rowGap !== "0"){
       return gridNode.gridColumnGap > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
-        ? `gap-${pxToLayoutSize(gridNode.gridColumnGap)}`
+        ? `gap-${colGap}`
         : "";
     }
 
     let gapClasses = []
-    gapClasses.push(gridNode.gridColumnGap > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
-      ? `gap-x-${pxToLayoutSize(gridNode.gridColumnGap)}`
+    gapClasses.push(gridNode.gridColumnGap > 0 && colGap !== "0" && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
+      ? `gap${gridNode.gridRowCount > 1 ? "-x" : ""}-${colGap}`
       : "");
 
-    gapClasses.push(gridNode.gridRowGap > 0 && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
-      ? `gap-y-${pxToLayoutSize(gridNode.gridRowGap)}`
+    gapClasses.push(gridNode.gridRowGap > 0 && rowGap !== "0" && autoLayout.primaryAxisAlignItems !== "SPACE_BETWEEN"
+      ? `gap${gridNode.gridRowCount > 1 ? "-y" : ""}-${rowGap}`
       : "");
     return gapClasses.join(" ");
   }
@@ -124,7 +124,12 @@ const getDisplay = (
   node: SceneNode,
   autoLayout: InferredAutoLayoutResult,
 ): string => {
-  if (autoLayout.layoutMode === "GRID") return "grid";
+  if (autoLayout.layoutMode === "GRID") {
+    const gridNode = node as GridLayoutMixin;
+    console.log("[OBJECT GRID]:", gridNode);
+    
+    return "grid";
+  }
 
   if (node.parent && "layoutMode" in node.parent) {
     if (node.parent.layoutMode === autoLayout.layoutMode) {
