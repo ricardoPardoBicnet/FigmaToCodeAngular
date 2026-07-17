@@ -414,6 +414,7 @@ export const tailwindContainer = (
     SceneNodeMixin &
     BlendMixin &
     LayoutMixin &
+    GridLayoutMixin &
     GeometryMixin &
     MinimalBlendMixin,
   children: string,
