@@ -383,7 +383,7 @@ async function angularProps(
     if (typeof outputValue === "boolean" || typeof outputValue === "number") {
       parts.push(`[${propName}]="${outputValue}"`);
     } else {
-      parts.push(`[${propName}]="'${String(outputValue).replace(/"/g, '\\"')}"`);
+      parts.push(`${propName}="${String(outputValue).replace(/"/g, '\\"')}"`);
     }
   }
 
