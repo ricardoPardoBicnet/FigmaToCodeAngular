@@ -99,9 +99,9 @@ export const tailwindSizePartial = (
 
   // Technically size exists since Tailwind 3.4 (December 2023), but to avoid confusion, restrict to 4,
   if (localTailwindSettings.useTailwind4) {
-    const wValue = w.substring(2);
-    const hValue = h.substring(2);
-    if (wValue === hValue) {
+    const wValue = w.startsWith("w-") ? w.slice(2) : "";
+    const hValue = h.startsWith("h-") ? h.slice(2) : "";
+    if (wValue && hValue && wValue === hValue) {
       w = `size-${wValue}`;
       h = "";
     }
